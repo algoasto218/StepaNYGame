@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Снежные приключения - Новогодний платформер</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            background: linear-gradient(to bottom, #001122, #003366);
+            color: white;
+            font-family: 'Arial', sans-serif;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            position: relative;
+            margin: 20px 0;
+        }
+        
+        canvas {
+            border: 3px solid #1a5f7a;
+            border-radius: 5px;
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.5);
+        }
+        
+        .ui-container {
+            display: flex;
+            justify-content: space-between;
+            width: 800px;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: rgba(0, 40, 80, 0.7);
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 150, 255, 0.5);
+        }
+        
+        .controls {
+            margin-top: 15px;
+            text-align: center;
+            background: rgba(0, 40, 80, 0.7);
+            padding: 10px;
+            border-radius: 10px;
+            width: 800px;
+        }
+        
+        h1 {
+            color: #ffcc00;
+            text-shadow: 0 0 10px #ff9900;
+            margin-bottom: 5px;
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 20, 40, 0.9);
+            z-index: 10;
+        }
+        
+        button {
+            background: linear-gradient(to bottom, #ff6600, #cc3300);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            margin: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #ff9900;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .level-indicator {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 5;
+        }
+        
+        .invincible-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 215, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 5;
+            color: #000;
+            display: none;
+        }
+        
+        .power-indicator {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            background: rgba(255, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 5;
+            color: #fff;
+            display: none;
+        }
+        
+        .boss-health-container {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 200px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 3px;
+            display: none;
+            z-index: 5;
+        }
+        
+        .boss-health-bar {
+            height: 100%;
+            background: linear-gradient(to right, #ff0000, #ff9900);
+            border-radius: 8px;
+            transition: width 0.3s;
+        }
+        
+        .boss-health-text {
+            position: absolute;
+            bottom: 45px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+    <h1>❄️ Снежные приключения ❄️</h1>
+    
+    <div class="ui-container">
+        <div>Снежинки: <span id="score">0</span>/<span id="maxScore">30</span></div>
+        <div>Жизни: <span id="lives">3</span></div>
+        <div>Время: <span id="timer">60</span></div>
+        <div>Уровень: <span id="level">1</span>/4</div>
+        <div>Сила: <span id="power">0</span>/100</div>
+    </div>
+    
+    <div class="game-container">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        
+        <div class="level-indicator">Уровень: <span id="levelIndicator">1</span> - <span id="levelName">Заснеженный лес</span></div>
+        <div class="invincible-indicator" id="invincibleIndicator">НЕУЯЗВИМОСТЬ!</div>
+        <div class="power-indicator" id="powerIndicator">СУПЕР СИЛА!</div>
+        
+        <div class="boss-health-container" id="bossHealthContainer">
+            <div class="boss-health-bar" id="bossHealthBar" style="width: 100%"></div>
+        </div>
+        <div class="boss-health-text" id="bossHealthText">Снежная Королева</div>
+        
+        <div id="startScreen" class="screen">
+            <h2>Новогодние приключения начинаются!</h2>
+            <p>Собери снежинки и победи Снежную Королеву!</p>
+            <button id="startButton">Начать игру</button>
+            <div class="controls">
+                <p>Управление: ← → для движения, ПРОБЕЛ для прыжка</p>
+                <p>Цель: Собери снежинки за отведенное время</p>
+                <p>Особые предметы: Звезды дают временную неуязвимость!</p>
+                <p>Новая механика: Собирай кристаллы для супер силы!</p>
+                <p>Нажми SHIFT для активации супер прыжка (требует 50% силы)</p>
+                <p>На 4 уровне сразись с боссом - Снежной Королевой!</p>
+            </div>
+        </div>
+        
+        <div id="gameOverScreen" class="screen hidden">
+            <h2>Игра окончена!</h2>
+            <p>Ваш счет: <span id="finalScore">0</span></p>
+            <button id="restartButton">Играть снова</button>
+        </div>
+        
+        <div id="levelCompleteScreen" class="screen hidden">
+            <h2>Уровень пройден!</h2>
+            <p>Вы собрали достаточно снежинок!</p>
+            <button id="nextLevelButton">Следующий уровень</button>
+        </div>
+        
+        <div id="gameCompleteScreen" class="screen hidden">
+            <h2>Поздравляем!</h2>
+            <p>Вы прошли все уровни и победили Снежную Королеву!</p>
+            <p>Ваш финальный счет: <span id="totalScore">0</span></p>
+            <button id="playAgainButton">Играть снова</button>
+        </div>
+        
+        <div id="bossDefeatedScreen" class="screen hidden">
+            <h2>Победа!</h2>
+            <p>Вы победили Снежную Королеву!</p>
+            <button id="continueButton">Завершить игру</button>
+        </div>
+    </div>
+
+    <audio id="backgroundMusic" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Элементы игры
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const maxScoreElement = document.getElementById('maxScore');
+        const livesElement = document.getElementById('lives');
+        const timerElement = document.getElementById('timer');
+        const levelElement = document.getElementById('level');
+        const levelIndicator = document.getElementById('levelIndicator');
+        const levelNameElement = document.getElementById('levelName');
+        const powerElement = document.getElementById('power');
+        const invincibleIndicator = document.getElementById('invincibleIndicator');
+        const powerIndicator = document.getElementById('powerIndicator');
+        const bossHealthContainer = document.getElementById('bossHealthContainer');
+        const bossHealthBar = document.getElementById('bossHealthBar');
+        const bossHealthText = document.getElementById('bossHealthText');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const levelCompleteScreen = document.getElementById('levelCompleteScreen');
+        const gameCompleteScreen = document.getElementById('gameCompleteScreen');
+        const bossDefeatedScreen = document.getElementById('bossDefeatedScreen');
+        const startButton = document.getElementById('startButton');
+        const restartButton = document.getElementById('restartButton');
+        const nextLevelButton = document.getElementById('nextLevelButton');
+        const playAgainButton = document.getElementById('playAgainButton');
+        const continueButton = document.getElementById('continueButton');
+        const finalScoreElement = document.getElementById('finalScore');
+        const totalScoreElement = document.getElementById('totalScore');
+        const backgroundMusic = document.getElementById('backgroundMusic');
+
+        // Игровые переменные
+        let score = 0;
+        let lives = 3;
+        let timer = 60;
+        let level = 1;
+        let maxLevel = 4;
+        let gameRunning = false;
+        let gameInterval;
+        let timerInterval;
+        let playerInvincible = false;
+        let invincibleTimer = 0;
+        let playerPower = 0;
+        let powerActive = false;
+        let powerTimer = 0;
+        let snowflakePulse = 0;
+        let starPulse = 0;
+        let crystalPulse = 0;
+        let bossActive = false;
+        let bossHealth = 100;
+        let bossAttackTimer = 0;
+        let bossProjectiles = [];
+        let bossMoveDirection = 1;
+        let bossMoveTimer = 0;
+
+        // Игровые объекты
+        const player = {
+            x: 50,
+            y: 400,
+            width: 30,
+            height: 50,
+            speed: 5,
+            velX: 0,
+            velY: 0,
+            jumping: false,
+            grounded: false,
+            color: '#ff3300',
+            hatColor: '#cc0000',
+            facingRight: true
+        };
+
+        const gravity = 0.5;
+        const friction = 0.8;
+        const keys = {};
+
+        // Уровни
+        const levels = {
+            1: {
+                name: "Заснеженный лес",
+                platforms: [
+                    // Земля
+                    {x: 0, y: 470, width: 800, height: 30, color: '#4a3728'},
+                    
+                    // Платформы уровня 1
+                    {x: 100, y: 400, width: 100, height: 20, color: '#8B4513'},
+                    {x: 300, y: 350, width: 100, height: 20, color: '#8B4513'},
+                    {x: 500, y: 300, width: 100, height: 20, color: '#8B4513'},
+                    {x: 200, y: 250, width: 100, height: 20, color: '#8B4513'},
+                    {x: 400, y: 200, width: 100, height: 20, color: '#8B4513'},
+                    {x: 600, y: 150, width: 100, height: 20, color: '#8B4513'},
+                    
+                    // Дополнительные платформы
+                    {x: 50, y: 320, width: 80, height: 20, color: '#8B4513'},
+                    {x: 650, y: 380, width: 80, height: 20, color: '#8B4513'},
+                    {x: 350, y: 120, width: 80, height: 20, color: '#8B4513'}
+                ],
+                snowflakes: [],
+                enemies: [],
+                stars: [],
+                crystals: [],
+                requiredScore: 30,
+                time: 60,
+                skyColors: {
+                    day: ['#87CEEB', '#98D8E8'],
+                    night: ['#001a33', '#003366']
+                },
+                platformColor: '#8B4513'
+            },
+            2: {
+                name: "Ледяная пещера",
+                platforms: [
+                    // Земля
+                    {x: 0, y: 470, width: 800, height: 30, color: '#2c3e50'},
+                    
+                    // Ледяные платформы
+                    {x: 100, y: 400, width: 80, height: 15, color: '#a8e6cf', slippery: true},
+                    {x: 250, y: 350, width: 80, height: 15, color: '#a8e6cf', slippery: true},
+                    {x: 400, y: 300, width: 80, height: 15, color: '#a8e6cf', slippery: true},
+                    {x: 550, y: 250, width: 80, height: 15, color: '#a8e6cf', slippery: true},
+                    {x: 200, y: 200, width: 80, height: 15, color: '#a8e6cf', slippery: true},
+                    {x: 350, y: 150, width: 80, height: 15, color: '#a8e6cf', slippery: true},
+                    {x: 500, y: 100, width: 80, height: 15, color: '#a8e6cf', slippery: true},
+                    
+                    // Сталактиты (опасные)
+                    {x: 150, y: 0, width: 10, height: 100, color: '#bdc3c7', dangerous: true},
+                    {x: 350, y: 0, width: 10, height: 120, color: '#bdc3c7', dangerous: true},
+                    {x: 550, y: 0, width: 10, height: 80, color: '#bdc3c7', dangerous: true}
+                ],
+                snowflakes: [],
+                enemies: [],
+                stars: [],
+                crystals: [],
+                requiredScore: 40,
+                time: 70,
+                skyColors: {
+                    day: ['#4A90E2', '#7B9ACC'],
+                    night: ['#0a1a2a', '#1a3a5a']
+                },
+                platformColor: '#a8e6cf'
+            },
+            3: {
+                name: "Деревня эльфов",
+                platforms: [
+                    // Земля
+                    {x: 0, y: 470, width: 800, height: 30, color: '#2d5016'},
+                    
+                    // Домики-платформы
+                    {x: 100, y: 400, width: 120, height: 70, color: '#8B4513', isHouse: true},
+                    {x: 300, y: 350, width: 120, height: 70, color: '#8B4513', isHouse: true},
+                    {x: 500, y: 300, width: 120, height: 70, color: '#8B4513', isHouse: true},
+                    
+                    // Крыши домиков
+                    {x: 90, y: 370, width: 140, height: 30, color: '#cc0000', isRoof: true},
+                    {x: 290, y: 320, width: 140, height: 30, color: '#cc0000', isRoof: true},
+                    {x: 490, y: 270, width: 140, height: 30, color: '#cc0000', isRoof: true},
+                    
+                    // Дополнительные платформы
+                    {x: 250, y: 250, width: 80, height: 20, color: '#8B4513'},
+                    {x: 450, y: 200, width: 80, height: 20, color: '#8B4513'},
+                    {x: 150, y: 200, width: 80, height: 20, color: '#8B4513'},
+                    {x: 350, y: 150, width: 80, height: 20, color: '#8B4513'}
+                ],
+                snowflakes: [],
+                enemies: [],
+                stars: [],
+                crystals: [],
+                requiredScore: 50,
+                time: 80,
+                skyColors: {
+                    day: ['#64b3f4', '#c2e59c'],
+                    night: ['#1a2a6c', '#b21f1f']
+                },
+                platformColor: '#8B4513'
+            },
+            4: {
+                name: "Небо на оленях",
+                platforms: [
+                    // Летающие платформы (олени)
+                    {x: 100, y: 400, width: 100, height: 20, color: '#8B4513', moving: true, moveRange: 100, moveSpeed: 1, moveDir: 1},
+                    {x: 300, y: 350, width: 100, height: 20, color: '#8B4513', moving: true, moveRange: 150, moveSpeed: 1.5, moveDir: 1},
+                    {x: 500, y: 300, width: 100, height: 20, color: '#8B4513', moving: true, moveRange: 200, moveSpeed: 2, moveDir: 1},
+                    {x: 200, y: 250, width: 100, height: 20, color: '#8B4513', moving: true, moveRange: 100, moveSpeed: 1, moveDir: 1},
+                    {x: 400, y: 200, width: 100, height: 20, color: '#8B4513', moving: true, moveRange: 150, moveSpeed: 1.5, moveDir: 1},
+                    {x: 600, y: 150, width: 100, height: 20, color: '#8B4513', moving: true, moveRange: 200, moveSpeed: 2, moveDir: 1},
+                    
+                    // Облака (декоративные платформы)
+                    {x: 50, y: 450, width: 120, height: 40, color: '#ffffff', isCloud: true},
+                    {x: 650, y: 380, width: 120, height: 40, color: '#ffffff', isCloud: true},
+                    {x: 350, y: 100, width: 120, height: 40, color: '#ffffff', isCloud: true}
+                ],
+                snowflakes: [],
+                enemies: [],
+                stars: [],
+                crystals: [],
+                requiredScore: 60,
+                time: 90,
+                skyColors: {
+                    day: ['#1e90ff', '#00bfff'],
+                    night: ['#000428', '#004e92']
+                },
+                platformColor: '#8B4513',
+                boss: {
+                    x: 300,
+                    y: 50,
+                    width: 80,
+                    height: 80,
+                    speed: 2,
+                    health: 100,
+                    maxHealth: 100
+                }
+            }
+        };
+
+        // Текущий уровень
+        let currentLevel = levels[1];
+
+        // Фоновые элементы (ёлки)
+        const trees = [];
+        for (let i = 0; i < 10; i++) {
+            trees.push({
+                x: Math.random() * 800,
+                y: 470,
+                width: 40,
+                height: 60,
+                color: '#006600'
+            });
+        }
+
+        // Снежинки в воздухе для атмосферы
+        const fallingSnow = [];
+        for (let i = 0; i < 100; i++) {
+            fallingSnow.push({
+                x: Math.random() * 800,
+                y: Math.random() * 500,
+                radius: Math.random() * 3 + 1,
+                speed: Math.random() * 2 + 1
+            });
+        }
+
+        // Обработчики событий
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', restartGame);
+        nextLevelButton.addEventListener('click', nextLevel);
+        playAgainButton.addEventListener('click', restartGame);
+        continueButton.addEventListener('click', function() {
+            bossDefeatedScreen.classList.add('hidden');
+            gameCompleteScreen.classList.remove('hidden');
+        });
+
+        document.addEventListener('keydown', function(e) {
+            keys[e.keyCode] = true;
+            
+            // Активация супер прыжка при нажатии SHIFT
+            if (e.keyCode === 16 && playerPower >= 50 && player.grounded) { // SHIFT
+                player.velY = -20; // Супер прыжок
+                playerPower -= 50;
+                powerElement.textContent = playerPower;
+                powerActive = true;
+                powerTimer = 60; // 1 секунда при 60 FPS
+                powerIndicator.style.display = 'block';
+            }
+        });
+
+        document.addEventListener('keyup', function(e) {
+            keys[e.keyCode] = false;
+        });
+
+        // Функции игры
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameRunning = true;
+            resetGame();
+            
+            // Запуск игрового цикла
+            gameInterval = setInterval(update, 1000/60);
+            
+            // Таймер
+            timerInterval = setInterval(function() {
+                timer--;
+                timerElement.textContent = timer;
+                
+                if (timer <= 0) {
+                    gameOver();
+                }
+            }, 1000);
+            
+            // Попытка воспроизвести музыку
+            backgroundMusic.volume = 0.3;
+            backgroundMusic.play().catch(e => console.log("Автовоспроизведение музыки заблокировано"));
+        }
+
+        function resetGame() {
+            player.x = 50;
+            player.y = 400;
+            player.velX = 0;
+            player.velY = 0;
+            score = 0;
+            scoreElement.textContent = score;
+            maxScoreElement.textContent = currentLevel.requiredScore;
+            lives = 3;
+            livesElement.textContent = lives;
+            timer = currentLevel.time;
+            timerElement.textContent = timer;
+            level = 1;
+            levelElement.textContent = level;
+            levelIndicator.textContent = level;
+            levelNameElement.textContent = levels[level].name;
+            playerInvincible = false;
+            invincibleTimer = 0;
+            playerPower = 0;
+            powerElement.textContent = playerPower;
+            powerActive = false;
+            powerTimer = 0;
+            bossActive = false;
+            bossHealth = 100;
+            bossAttackTimer = 0;
+            bossProjectiles = [];
+            bossMoveDirection = 1;
+            bossMoveTimer = 0;
+            invincibleIndicator.style.display = 'none';
+            powerIndicator.style.display = 'none';
+            bossHealthContainer.style.display = 'none';
+            bossHealthText.style.display = 'none';
+            
+            // Установка текущего уровня
+            currentLevel = levels[level];
+            
+            // Генерация снежинок для уровня
+            generateSnowflakes();
+            
+            // Генерация врагов для уровня
+            generateEnemies();
+            
+            // Генерация звезд для уровня
+            generateStars();
+            
+            // Генерация кристаллов для уровня
+            generateCrystals();
+        }
+
+        function generateSnowflakes() {
+            currentLevel.snowflakes = [];
+            const count = currentLevel.requiredScore;
+            
+            for (let i = 0; i < count; i++) {
+                let x, y, validPosition;
+                
+                // Убедимся, что снежинка находится на доступной платформе
+                do {
+                    x = Math.random() * 750 + 25;
+                    y = Math.random() * 400 + 50;
+                    validPosition = false;
+                    
+                    for (let platform of currentLevel.platforms) {
+                        if (!platform.isCloud && !platform.isRoof && 
+                            x > platform.x && x < platform.x + platform.width &&
+                            y > platform.y - 10 && y < platform.y + 5) {
+                            validPosition = true;
+                            y = platform.y - 10; // Поместить снежинку чуть выше платформы
+                            break;
+                        }
+                    }
+                    
+                    // Для уровня 4 также размещаем снежинки на облаках
+                    if (level === 4 && !validPosition) {
+                        for (let platform of currentLevel.platforms) {
+                            if (platform.isCloud && 
+                                x > platform.x && x < platform.x + platform.width &&
+                                y > platform.y - 10 && y < platform.y + 5) {
+                                validPosition = true;
+                                y = platform.y - 10;
+                                break;
+                            }
+                        }
+                    }
+                } while (!validPosition);
+                
+                currentLevel.snowflakes.push({
+                    x: x,
+                    y: y,
+                    width: 10,
+                    height: 10,
+                    collected: false,
+                    color: '#ffffff',
+                    pulseOffset: Math.random() * Math.PI * 2 // Случайное смещение для пульсации
+                });
+            }
+        }
+
+        function generateEnemies() {
+            currentLevel.enemies = [];
+            const count = level + 2; // Увеличиваем количество врагов с уровнем
+            
+            for (let i = 0; i < count; i++) {
+                let x, y, validPosition;
+                
+                // Убедимся, что враг находится на платформе
+                do {
+                    x = Math.random() * 700 + 50;
+                    y = 430;
+                    validPosition = false;
+                    
+                    for (let platform of currentLevel.platforms) {
+                        if (!platform.isCloud && !platform.isRoof && 
+                            x > platform.x && x < platform.x + platform.width &&
+                            platform.y > 300 && platform.y < 450) {
+                            validPosition = true;
+                            y = platform.y - 40;
+                            break;
+                        }
+                    }
+                } while (!validPosition);
+                
+                // Цвета для шарфиков
+                const scarfColors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+                const scarfColor = scarfColors[Math.floor(Math.random() * scarfColors.length)];
+                
+                currentLevel.enemies.push({
+                    x: x,
+                    y: y,
+                    width: 30,
+                    height: 40,
+                    speed: level === 1 ? 2 : 2 + level * 0.5,
+                    direction: Math.random() > 0.5 ? 1 : -1,
+                    color: '#66ccff',
+                    scarfColor: scarfColor,
+                    hasBucket: Math.random() > 0.5
+                });
+            }
+        }
+
+        function generateStars() {
+            currentLevel.stars = [];
+            const count = 3 + level; // Увеличиваем количество звезд с уровнем
+            
+            for (let i = 0; i < count; i++) {
+                let x, y, validPosition;
+                
+                // Убедимся, что звезда находится на платформе
+                do {
+                    x = Math.random() * 750 + 25;
+                    y = Math.random() * 400 + 50;
+                    validPosition = false;
+                    
+                    for (let platform of currentLevel.platforms) {
+                        if (!platform.isCloud && !platform.isRoof && 
+                            x > platform.x && x < platform.x + platform.width &&
+                            y > platform.y - 10 && y < platform.y + 5) {
+                            validPosition = true;
+                            y = platform.y - 15; // Поместить звезду чуть выше платформы
+                            break;
+                        }
+                    }
+                } while (!validPosition);
+                
+                currentLevel.stars.push({
+                    x: x,
+                    y: y,
+                    width: 15,
+                    height: 15,
+                    collected: false,
+                    color: '#ffff00'
+                });
+            }
+        }
+
+        function generateCrystals() {
+            currentLevel.crystals = [];
+            const count = 5; // Фиксированное количество кристаллов
+            
+            for (let i = 0; i < count; i++) {
+                let x, y, validPosition;
+                
+                // Убедимся, что кристалл находится на платформе
+                do {
+                    x = Math.random() * 750 + 25;
+                    y = Math.random() * 400 + 50;
+                    validPosition = false;
+                    
+                    for (let platform of currentLevel.platforms) {
+                        if (!platform.isCloud && !platform.isRoof && 
+                            x > platform.x && x < platform.x + platform.width &&
+                            y > platform.y - 10 && y < platform.y + 5) {
+                            validPosition = true;
+                            y = platform.y - 15; // Поместить кристалл чуть выше платформы
+                            break;
+                        }
+                    }
+                } while (!validPosition);
+                
+                currentLevel.crystals.push({
+                    x: x,
+                    y: y,
+                    width: 12,
+                    height: 18,
+                    collected: false,
+                    color: '#ff00ff'
+                });
+            }
+        }
+
+        function restartGame() {
+            gameOverScreen.classList.add('hidden');
+            gameCompleteScreen.classList.add('hidden');
+            startGame();
+        }
+
+        function nextLevel() {
+            levelCompleteScreen.classList.add('hidden');
+            level++;
+            levelElement.textContent = level;
+            levelIndicator.textContent = level;
+            levelNameElement.textContent = levels[level].name;
+            maxScoreElement.textContent = currentLevel.requiredScore;
+            timer = currentLevel.time;
+            timerElement.textContent = timer;
+            
+            // Установка текущего уровня
+            currentLevel = levels[level];
+            
+            // Генерация снежинок для уровня
+            generateSnowflakes();
+            
+            // Генерация врагов для уровня
+            generateEnemies();
+            
+            // Генерация звезд для уровня
+            generateStars();
+            
+            // Генерация кристаллов для уровня
+            generateCrystals();
+            
+            // Сброс позиции игрока
+            player.x = 50;
+            player.y = 400;
+            player.velX = 0;
+            player.velY = 0;
+            
+            // Для уровня 4 активируем босса после сбора всех снежинок
+            if (level === 4) {
+                bossActive = false;
+                bossHealth = 100;
+                bossAttackTimer = 0;
+                bossProjectiles = [];
+                bossMoveDirection = 1;
+                bossMoveTimer = 0;
+            }
+            
+            // Запуск игрового цикла
+            gameRunning = true;
+            gameInterval = setInterval(update, 1000/60);
+            
+            // Таймер
+            timerInterval = setInterval(function() {
+                timer--;
+                timerElement.textContent = timer;
+                
+                if (timer <= 0) {
+                    gameOver();
+                }
+            }, 1000);
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(gameInterval);
+            clearInterval(timerInterval);
+            finalScoreElement.textContent = score;
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        function levelComplete() {
+            gameRunning = false;
+            clearInterval(gameInterval);
+            clearInterval(timerInterval);
+            
+            if (level < maxLevel) {
+                levelCompleteScreen.classList.remove('hidden');
+            } else {
+                // На 4 уровне нужно победить босса
+                if (level === 4 && bossActive) {
+                    // Не завершаем игру, пока не побежден босс
+                    gameRunning = true;
+                    gameInterval = setInterval(update, 1000/60);
+                } else {
+                    totalScoreElement.textContent = score;
+                    gameCompleteScreen.classList.remove('hidden');
+                }
+            }
+        }
+
+        function update() {
+            // Очистка canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Рисуем фон (для уровня 4 всегда ночь)
+            drawBackground();
+            
+            // Обновляем снег
+            updateSnow();
+            
+            // Обновляем движущиеся платформы
+            updateMovingPlatforms();
+            
+            // Обновляем игрока
+            updatePlayer();
+            
+            // Обновляем врагов
+            updateEnemies();
+            
+            // Обновляем босса (только на уровне 4)
+            if (level === 4 && bossActive) {
+                updateBoss();
+            }
+            
+            // Проверяем столкновения
+            checkCollisions();
+            
+            // Обновляем таймер неуязвимости
+            if (playerInvincible) {
+                invincibleTimer--;
+                if (invincibleTimer <= 0) {
+                    playerInvincible = false;
+                    invincibleIndicator.style.display = 'none';
+                }
+            }
+            
+            // Обновляем таймер супер силы
+            if (powerActive) {
+                powerTimer--;
+                if (powerTimer <= 0) {
+                    powerActive = false;
+                    powerIndicator.style.display = 'none';
+                }
+            }
+            
+            // Обновляем пульсацию
+            snowflakePulse += 0.05;
+            starPulse += 0.1;
+            crystalPulse += 0.08;
+            
+            // Рисуем игровые объекты
+            drawPlatforms();
+            drawSnowflakes();
+            drawStars();
+            drawCrystals();
+            drawEnemies();
+            drawPlayer();
+            drawTrees();
+            
+            // Рисуем босса (только на уровне 4)
+            if (level === 4 && bossActive) {
+                drawBoss();
+            }
+        }
+
+        function drawBackground() {
+            // Для уровня 4 всегда ночь
+            if (level === 4) {
+                // Ночное небо для уровня 4
+                const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                gradient.addColorStop(0, '#000428');
+                gradient.addColorStop(1, '#004e92');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Рисуем звезды
+                drawStarsBackground(1);
+                
+                // Рисуем луну
+                drawMoon();
+            } else {
+                // Для других уровней используем стандартный фон
+                const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                gradient.addColorStop(0, currentLevel.skyColors.day[0]);
+                gradient.addColorStop(1, currentLevel.skyColors.day[1]);
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Рисуем солнце
+                drawSun();
+            }
+        }
+
+        function drawSun() {
+            // Солнце
+            ctx.beginPath();
+            ctx.arc(700, 80, 40, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffff00';
+            ctx.fill();
+            
+            // Лучи солнца
+            ctx.strokeStyle = '#ffff00';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 8; i++) {
+                const rayAngle = (i / 8) * Math.PI * 2;
+                const startX = 700 + Math.cos(rayAngle) * 45;
+                const startY = 80 + Math.sin(rayAngle) * 45;
+                const endX = 700 + Math.cos(rayAngle) * 60;
+                const endY = 80 + Math.sin(rayAngle) * 60;
+                
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+            }
+        }
+
+        function drawMoon() {
+            // Луна
+            ctx.beginPath();
+            ctx.arc(700, 80, 35, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            
+            // Кратеры на луне
+            ctx.fillStyle = '#e6e6b8';
+            ctx.beginPath();
+            ctx.arc(685, 65, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(715, 75, 6, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(690, 95, 10, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawStarsBackground(intensity) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${intensity})`;
+            for (let i = 0; i < 100; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * 300;
+                const size = Math.random() * 2;
+                ctx.fillRect(x, y, size, size);
+            }
+            
+            // Несколько более ярких звезд
+            for (let i = 0; i < 20; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * 300;
+                const size = Math.random() * 3 + 1;
+                ctx.fillStyle = `rgba(255, 255, 204, ${intensity})`;
+                ctx.fillRect(x, y, size, size);
+            }
+        }
+
+        function updateMovingPlatforms() {
+            // Обновляем движущиеся платформы (для уровня 4)
+            for (let platform of currentLevel.platforms) {
+                if (platform.moving) {
+                    platform.x += platform.moveSpeed * platform.moveDir;
+                    
+                    // Проверяем границы движения
+                    if (platform.x <= platform.initialX || platform.x >= platform.initialX + platform.moveRange) {
+                        platform.moveDir *= -1;
+                    }
+                    
+                    // Сохраняем начальную позицию при первом обновлении
+                    if (!platform.initialX) {
+                        platform.initialX = platform.x;
+                    }
+                }
+            }
+        }
+
+        function updateSnow() {
+            for (let i = 0; i < fallingSnow.length; i++) {
+                const snow = fallingSnow[i];
+                snow.y += snow.speed;
+                
+                if (snow.y > canvas.height) {
+                    snow.y = 0;
+                    snow.x = Math.random() * canvas.width;
+                }
+                
+                // Рисуем снежинку
+                ctx.beginPath();
+                ctx.arc(snow.x, snow.y, snow.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.fill();
+            }
+        }
+
+        function updatePlayer() {
+            // Обновляем направление игрока
+            if (keys[37] || keys[65]) { // Влево
+                player.facingRight = false;
+            }
+            if (keys[39] || keys[68]) { // Вправо
+                player.facingRight = true;
+            }
+            
+            // Применяем гравитацию
+            player.velY += gravity;
+            
+            // Обработка управления
+            if (keys[37] || keys[65]) { // Влево
+                if (player.velX > -player.speed) {
+                    player.velX--;
+                }
+            }
+            
+            if (keys[39] || keys[68]) { // Вправо
+                if (player.velX < player.speed) {
+                    player.velX++;
+                }
+            }
+            
+            // На ледяных платформах уменьшаем трение
+            let onSlipperySurface = false;
+            for (let platform of currentLevel.platforms) {
+                if (platform.slippery &&
+                    player.x < platform.x + platform.width &&
+                    player.x + player.width > platform.x &&
+                    player.y + player.height > platform.y &&
+                    player.y + player.height < platform.y + 10) {
+                    onSlipperySurface = true;
+                    break;
+                }
+            }
+            
+            // Применяем трение
+            if (onSlipperySurface) {
+                player.velX *= 0.95; // Меньше трения на льду
+            } else {
+                player.velX *= friction;
+            }
+            
+            if ((keys[32] || keys[38] || keys[87]) && player.grounded) { // Прыжок
+                player.velY = -12;
+                player.grounded = false;
+            }
+            
+            // Обновляем позицию
+            player.x += player.velX;
+            player.y += player.velY;
+            
+            // Ограничиваем игрока в пределах canvas
+            if (player.x < 0) {
+                player.x = 0;
+            } else if (player.x + player.width > canvas.width) {
+                player.x = canvas.width - player.width;
+            }
+            
+            // Проверяем столкновения с платформами
+            player.grounded = false;
+            for (let i = 0; i < currentLevel.platforms.length; i++) {
+                const platform = currentLevel.platforms[i];
+                
+                if (player.x < platform.x + platform.width &&
+                    player.x + player.width > platform.x &&
+                    player.y < platform.y + platform.height &&
+                    player.y + player.height > platform.y) {
+                    
+                    // Столкновение сверху
+                    if (player.velY > 0 && player.y < platform.y) {
+                        player.y = platform.y - player.height;
+                        player.velY = 0;
+                        player.grounded = true;
+                    }
+                    // Столкновение снизу
+                    else if (player.velY < 0 && player.y + player.height > platform.y + platform.height) {
+                        player.y = platform.y + platform.height;
+                        player.velY = 0;
+                    }
+                    // Столкновение сбоку
+                    else if (player.velX > 0 && player.x + player.width > platform.x && player.x < platform.x) {
+                        player.x = platform.x - player.width;
+                    }
+                    else if (player.velX < 0 && player.x < platform.x + platform.width && player.x + player.width > platform.x + platform.width) {
+                        player.x = platform.x + platform.width;
+                    }
+                }
+            }
+            
+            // Проверяем, не упал ли игрок
+            if (player.y > canvas.height) {
+                loseLife();
+            }
+        }
+
+        function updateEnemies() {
+            for (let i = 0; i < currentLevel.enemies.length; i++) {
+                const enemy = currentLevel.enemies[i];
+                
+                // Движение врага
+                enemy.x += enemy.speed * enemy.direction;
+                
+                // Проверяем столкновения с платформами для изменения направления
+                let onPlatform = false;
+                for (let j = 0; j < currentLevel.platforms.length; j++) {
+                    const platform = currentLevel.platforms[j];
+                    
+                    if (!platform.isCloud && !platform.isRoof &&
+                        enemy.x < platform.x + platform.width &&
+                        enemy.x + enemy.width > platform.x &&
+                        enemy.y + enemy.height <= platform.y &&
+                        enemy.y + enemy.height + 5 >= platform.y) {
+                        onPlatform = true;
+                        
+                        // Проверяем, достиг ли враг края платформы
+                        if (enemy.direction > 0 && enemy.x + enemy.width >= platform.x + platform.width) {
+                            enemy.direction = -1;
+                        } else if (enemy.direction < 0 && enemy.x <= platform.x) {
+                            enemy.direction = 1;
+                        }
+                    }
+                }
+                
+                // Если враг не на платформе, меняем направление
+                if (!onPlatform) {
+                    enemy.direction *= -1;
+                }
+            }
+        }
+
+        function updateBoss() {
+            const boss = currentLevel.boss;
+            
+            // Движение босса
+            bossMoveTimer++;
+            if (bossMoveTimer > 60) {
+                bossMoveTimer = 0;
+                bossMoveDirection *= -1;
+            }
+            
+            boss.x += boss.speed * bossMoveDirection;
+            
+            // Ограничиваем движение босса в пределах экрана
+            if (boss.x < 50) {
+                boss.x = 50;
+                bossMoveDirection = 1;
+            } else if (boss.x + boss.width > canvas.width - 50) {
+                boss.x = canvas.width - boss.width - 50;
+                bossMoveDirection = -1;
+            }
+            
+            // Атака босса
+            bossAttackTimer++;
+            if (bossAttackTimer > 90) { // Атака каждые 1.5 секунды
+                bossAttackTimer = 0;
+                
+                // Создаем снаряд
+                bossProjectiles.push({
+                    x: boss.x + boss.width / 2 - 5,
+                    y: boss.y + boss.height,
+                    width: 10,
+                    height: 10,
+                    speed: 4,
+                    color: '#66ccff'
+                });
+            }
+            
+            // Обновление снарядов босса
+            for (let i = 0; i < bossProjectiles.length; i++) {
+                const proj = bossProjectiles[i];
+                proj.y += proj.speed;
+                
+                // Удаляем снаряды, которые ушли за экран
+                if (proj.y > canvas.height) {
+                    bossProjectiles.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        function drawBoss() {
+            const boss = currentLevel.boss;
+            
+            // Тело босса (Снежная Королева)
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(boss.x + boss.width/2, boss.y + boss.height/2, boss.width/2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Корона
+            ctx.fillStyle = '#ffcc00';
+            ctx.beginPath();
+            ctx.moveTo(boss.x + 10, boss.y + 15);
+            ctx.lineTo(boss.x + boss.width/2, boss.y);
+            ctx.lineTo(boss.x + boss.width - 10, boss.y + 15);
+            ctx.lineTo(boss.x + boss.width - 5, boss.y + 25);
+            ctx.lineTo(boss.x + 5, boss.y + 25);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Глаза
+            ctx.fillStyle = '#0000ff';
+            ctx.beginPath();
+            ctx.arc(boss.x + boss.width/2 - 15, boss.y + boss.height/2 - 5, 8, 0, Math.PI * 2);
+            ctx.arc(boss.x + boss.width/2 + 15, boss.y + boss.height/2 - 5, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Зрачки
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(boss.x + boss.width/2 - 15, boss.y + boss.height/2 - 5, 4, 0, Math.PI * 2);
+            ctx.arc(boss.x + boss.width/2 + 15, boss.y + boss.height/2 - 5, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Улыбка
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(boss.x + boss.width/2, boss.y + boss.height/2 + 10, 15, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+            
+            // Рисуем снаряды босса
+            for (let proj of bossProjectiles) {
+                ctx.fillStyle = proj.color;
+                ctx.beginPath();
+                ctx.arc(proj.x, proj.y, proj.width/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Эффект сияния снарядов
+                ctx.beginPath();
+                ctx.arc(proj.x, proj.y, proj.width, 0, Math.PI * 2);
+                const gradient = ctx.createRadialGradient(
+                    proj.x, proj.y, 0,
+                    proj.x, proj.y, proj.width
+                );
+                gradient.addColorStop(0, 'rgba(102, 204, 255, 0.5)');
+                gradient.addColorStop(1, 'rgba(102, 204, 255, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            }
+        }
+
+        function checkCollisions() {
+            // Проверяем столкновения со снежинками
+            for (let i = 0; i < currentLevel.snowflakes.length; i++) {
+                const snowflake = currentLevel.snowflakes[i];
+                
+                if (!snowflake.collected &&
+                    player.x < snowflake.x + snowflake.width &&
+                    player.x + player.width > snowflake.x &&
+                    player.y < snowflake.y + snowflake.height &&
+                    player.y + player.height > snowflake.y) {
+                    
+                    snowflake.collected = true;
+                    score += 1;
+                    scoreElement.textContent = score;
+                    
+                    // Проверяем, собраны ли все снежинки
+                    if (score >= currentLevel.requiredScore) {
+                        // На уровне 4 активируем босса после сбора всех снежинок
+                        if (level === 4 && !bossActive) {
+                            bossActive = true;
+                            bossHealthContainer.style.display = 'block';
+                            bossHealthText.style.display = 'block';
+                        } else {
+                            levelComplete();
+                        }
+                    }
+                }
+            }
+            
+            // Проверяем столкновения со звездами
+            for (let i = 0; i < currentLevel.stars.length; i++) {
+                const star = currentLevel.stars[i];
+                
+                if (!star.collected &&
+                    player.x < star.x + star.width &&
+                    player.x + player.width > star.x &&
+                    player.y < star.y + star.height &&
+                    player.y + player.height > star.y) {
+                    
+                    star.collected = true;
+                    playerInvincible = true;
+                    invincibleTimer = 300; // 5 секунд при 60 FPS
+                    invincibleIndicator.style.display = 'block';
+                }
+            }
+            
+            // Проверяем столкновения с кристаллами
+            for (let i = 0; i < currentLevel.crystals.length; i++) {
+                const crystal = currentLevel.crystals[i];
+                
+                if (!crystal.collected &&
+                    player.x < crystal.x + crystal.width &&
+                    player.x + player.width > crystal.x &&
+                    player.y < crystal.y + crystal.height &&
+                    player.y + player.height > crystal.y) {
+                    
+                    crystal.collected = true;
+                    playerPower += 20;
+                    if (playerPower > 100) playerPower = 100;
+                    powerElement.textContent = playerPower;
+                }
+            }
+            
+            // Проверяем столкновения с врагами
+            for (let i = 0; i < currentLevel.enemies.length; i++) {
+                const enemy = currentLevel.enemies[i];
+                
+                if (player.x < enemy.x + enemy.width &&
+                    player.x + player.width > enemy.x &&
+                    player.y < enemy.y + enemy.height &&
+                    player.y + player.height > enemy.y) {
+                    
+                    // Если игрок прыгает на врага
+                    if (player.velY > 0 && player.y < enemy.y) {
+                        enemy.y = canvas.height + 100; // "Убираем" врага
+                        player.velY = -8; // Отскок
+                        score += 5;
+                        scoreElement.textContent = score;
+                    } else if (!playerInvincible) {
+                        loseLife();
+                    }
+                }
+            }
+            
+            // Проверяем столкновения с опасными объектами
+            for (let i = 0; i < currentLevel.platforms.length; i++) {
+                const platform = currentLevel.platforms[i];
+                
+                if (platform.dangerous &&
+                    player.x < platform.x + platform.width &&
+                    player.x + player.width > platform.x &&
+                    player.y < platform.y + platform.height &&
+                    player.y + player.height > platform.y &&
+                    !playerInvincible) {
+                    
+                    loseLife();
+                }
+            }
+            
+            // Проверяем столкновения со снарядами босса
+            if (level === 4 && bossActive) {
+                for (let i = 0; i < bossProjectiles.length; i++) {
+                    const proj = bossProjectiles[i];
+                    
+                    if (player.x < proj.x + proj.width &&
+                        player.x + player.width > proj.x &&
+                        player.y < proj.y + proj.height &&
+                        player.y + player.height > proj.y &&
+                        !playerInvincible) {
+                        
+                        loseLife();
+                        bossProjectiles.splice(i, 1);
+                        i--;
+                    }
+                }
+                
+                // Проверяем столкновение с боссом
+                const boss = currentLevel.boss;
+                if (player.x < boss.x + boss.width &&
+                    player.x + player.width > boss.x &&
+                    player.y < boss.y + boss.height &&
+                    player.y + player.height > boss.y) {
+                    
+                    // Если игрок прыгает на босса
+                    if (player.velY > 0 && player.y < boss.y) {
+                        bossHealth -= 10;
+                        bossHealthBar.style.width = `${bossHealth}%`;
+                        player.velY = -15; // Отскок
+                        
+                        if (bossHealth <= 0) {
+                            bossActive = false;
+                            bossHealthContainer.style.display = 'none';
+                            bossHealthText.style.display = 'none';
+                            bossDefeatedScreen.classList.remove('hidden');
+                            gameRunning = false;
+                            clearInterval(gameInterval);
+                            clearInterval(timerInterval);
+                        }
+                    } else if (!playerInvincible) {
+                        loseLife();
+                    }
+                }
+            }
+        }
+
+        function loseLife() {
+            lives--;
+            livesElement.textContent = lives;
+            
+            if (lives <= 0) {
+                gameOver();
+            } else {
+                // Возвращаем игрока на стартовую позицию
+                player.x = 50;
+                player.y = 400;
+                player.velX = 0;
+                player.velY = 0;
+            }
+        }
+
+        function drawPlatforms() {
+            currentLevel.platforms.forEach(platform => {
+                // Основная платформа
+                ctx.fillStyle = platform.color;
+                ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                
+                // Особые типы платформ
+                if (platform.isHouse) {
+                    // Окна в домиках
+                    ctx.fillStyle = '#ffffcc';
+                    ctx.fillRect(platform.x + 20, platform.y + 15, 20, 20);
+                    ctx.fillRect(platform.x + 80, platform.y + 15, 20, 20);
+                    
+                    // Дверь
+                    ctx.fillStyle = '#8B4513';
+                    ctx.fillRect(platform.x + 50, platform.y + 10, 20, 30);
+                }
+                
+                if (platform.isRoof) {
+                    // Украшения на крыше
+                    ctx.fillStyle = '#ffffff';
+                    for (let i = 0; i < platform.width; i += 20) {
+                        ctx.fillRect(platform.x + i, platform.y, 10, 5);
+                    }
+                }
+                
+                if (platform.isCloud) {
+                    // Текстура облака
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.beginPath();
+                    ctx.arc(platform.x + 30, platform.y + 20, 20, 0, Math.PI * 2);
+                    ctx.arc(platform.x + 60, platform.y + 10, 25, 0, Math.PI * 2);
+                    ctx.arc(platform.x + 90, platform.y + 20, 20, 0, Math.PI * 2);
+                    ctx.arc(platform.x + 50, platform.y + 30, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // Добавляем текстуру снега на обычных платформах
+                if (!platform.dangerous && !platform.isCloud && !platform.isRoof && !platform.isHouse) {
+                    ctx.fillStyle = '#ffffff';
+                    for (let i = 0; i < platform.width; i += 10) {
+                        ctx.fillRect(platform.x + i, platform.y, 5, 3);
+                    }
+                }
+                
+                // Для ледяных платформ добавляем блеск
+                if (platform.slippery) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                    ctx.fillRect(platform.x + 10, platform.y + 2, platform.width - 20, 2);
+                }
+                
+                // Для опасных платформ добавляем предупреждающий знак
+                if (platform.dangerous) {
+                    ctx.fillStyle = '#ff0000';
+                    for (let i = 0; i < platform.height; i += 15) {
+                        ctx.fillRect(platform.x, platform.y + i, 5, 10);
+                    }
+                }
+            });
+        }
+
+        function drawSnowflakes() {
+            currentLevel.snowflakes.forEach(snowflake => {
+                if (!snowflake.collected) {
+                    // Пульсирующий эффект
+                    const pulse = Math.sin(snowflakePulse + snowflake.pulseOffset) * 0.3 + 0.7;
+                    const size = 5 * pulse;
+                    
+                    ctx.fillStyle = `rgba(255, 255, 255, ${pulse})`;
+                    
+                    // Рисуем снежинку в виде звездочки
+                    ctx.beginPath();
+                    ctx.moveTo(snowflake.x, snowflake.y - size);
+                    ctx.lineTo(snowflake.x + size, snowflake.y);
+                    ctx.lineTo(snowflake.x, snowflake.y + size);
+                    ctx.lineTo(snowflake.x - size, snowflake.y);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(snowflake.x - size, snowflake.y);
+                    ctx.lineTo(snowflake.x, snowflake.y - size);
+                    ctx.lineTo(snowflake.x + size, snowflake.y);
+                    ctx.lineTo(snowflake.x, snowflake.y + size);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    // Эффект сияния
+                    ctx.beginPath();
+                    ctx.arc(snowflake.x, snowflake.y, size * 2, 0, Math.PI * 2);
+                    const gradient = ctx.createRadialGradient(
+                        snowflake.x, snowflake.y, 0,
+                        snowflake.x, snowflake.y, size * 2
+                    );
+                    gradient.addColorStop(0, `rgba(255, 255, 255, ${pulse * 0.3})`);
+                    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = gradient;
+                    ctx.fill();
+                }
+            });
+        }
+
+        function drawStars() {
+            currentLevel.stars.forEach(star => {
+                if (!star.collected) {
+                    // Пульсирующий эффект для звезд
+                    const pulse = Math.sin(starPulse) * 0.5 + 0.5;
+                    const size = 7.5 * (0.8 + pulse * 0.4);
+                    
+                    ctx.fillStyle = `rgba(255, 255, 0, ${0.7 + pulse * 0.3})`;
+                    
+                    // Рисуем звезду
+                    ctx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+                        const x = star.x + Math.cos(angle) * size;
+                        const y = star.y + Math.sin(angle) * size;
+                        if (i === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                        
+                        const innerAngle = angle + Math.PI / 5;
+                        const innerX = star.x + Math.cos(innerAngle) * (size / 2);
+                        const innerY = star.y + Math.sin(innerAngle) * (size / 2);
+                        ctx.lineTo(innerX, innerY);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    // Эффект сияния
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, size * 2, 0, Math.PI * 2);
+                    const gradient = ctx.createRadialGradient(
+                        star.x, star.y, 0,
+                        star.x, star.y, size * 2
+                    );
+                    gradient.addColorStop(0, `rgba(255, 255, 0, ${pulse * 0.4})`);
+                    gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
+                    ctx.fillStyle = gradient;
+                    ctx.fill();
+                }
+            });
+        }
+
+        function drawCrystals() {
+            currentLevel.crystals.forEach(crystal => {
+                if (!crystal.collected) {
+                    // Пульсирующий эффект для кристаллов
+                    const pulse = Math.sin(crystalPulse) * 0.5 + 0.5;
+                    const height = 18 * (0.8 + pulse * 0.4);
+                    const width = 12 * (0.8 + pulse * 0.4);
+                    
+                    ctx.fillStyle = `rgba(255, 0, 255, ${0.7 + pulse * 0.3})`;
+                    
+                    // Рисуем кристалл (ромб)
+                    ctx.beginPath();
+                    ctx.moveTo(crystal.x, crystal.y - height/2);
+                    ctx.lineTo(crystal.x + width/2, crystal.y);
+                    ctx.lineTo(crystal.x, crystal.y + height/2);
+                    ctx.lineTo(crystal.x - width/2, crystal.y);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    // Блеск на кристалле
+                    ctx.fillStyle = `rgba(255, 255, 255, ${0.5 + pulse * 0.3})`;
+                    ctx.beginPath();
+                    ctx.moveTo(crystal.x - width/4, crystal.y - height/4);
+                    ctx.lineTo(crystal.x, crystal.y - height/8);
+                    ctx.lineTo(crystal.x + width/4, crystal.y - height/4);
+                    ctx.lineTo(crystal.x, crystal.y - height/2);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    // Эффект сияния
+                    ctx.beginPath();
+                    ctx.arc(crystal.x, crystal.y, width * 2, 0, Math.PI * 2);
+                    const gradient = ctx.createRadialGradient(
+                        crystal.x, crystal.y, 0,
+                        crystal.x, crystal.y, width * 2
+                    );
+                    gradient.addColorStop(0, `rgba(255, 0, 255, ${pulse * 0.3})`);
+                    gradient.addColorStop(1, 'rgba(255, 0, 255, 0)');
+                    ctx.fillStyle = gradient;
+                    ctx.fill();
+                }
+            });
+        }
+
+        function drawEnemies() {
+            currentLevel.enemies.forEach(enemy => {
+                if (enemy.y < canvas.height + 50) {
+                    // Тело снеговика
+                    ctx.fillStyle = enemy.color;
+                    ctx.beginPath();
+                    ctx.arc(enemy.x + enemy.width/2, enemy.y + 10, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(enemy.x + enemy.width/2, enemy.y + 25, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Шарфик
+                    ctx.fillStyle = enemy.scarfColor;
+                    ctx.fillRect(enemy.x + 5, enemy.y + 18, enemy.width - 10, 5);
+                    ctx.fillRect(enemy.x + enemy.width - 10, enemy.y + 18, 5, 15);
+                    
+                    // Ведро на голове (если есть)
+                    if (enemy.hasBucket) {
+                        ctx.fillStyle = '#8B4513';
+                        ctx.fillRect(enemy.x + 8, enemy.y - 5, enemy.width - 16, 8);
+                        ctx.fillRect(enemy.x + 5, enemy.y - 5, enemy.width - 10, 3);
+                    }
+                    
+                    // Глаза
+                    ctx.fillStyle = '#000000';
+                    ctx.beginPath();
+                    ctx.arc(enemy.x + enemy.width/2 - 5, enemy.y + 8, 2, 0, Math.PI * 2);
+                    ctx.arc(enemy.x + enemy.width/2 + 5, enemy.y + 8, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Нос (морковка)
+                    ctx.fillStyle = '#ff6600';
+                    ctx.beginPath();
+                    ctx.moveTo(enemy.x + enemy.width/2, enemy.y + 10);
+                    ctx.lineTo(enemy.x + enemy.width/2 + 10, enemy.y + 12);
+                    ctx.lineTo(enemy.x + enemy.width/2, enemy.y + 14);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            });
+        }
+
+        function drawPlayer() {
+            // Если игрок неуязвим, добавляем мерцание
+            if (playerInvincible && Math.floor(invincibleTimer / 5) % 2 === 0) {
+                return; // Пропускаем отрисовку для эффекта мерцания
+            }
+            
+            // Если активирована супер сила, добавляем свечение
+            if (powerActive) {
+                ctx.beginPath();
+                ctx.arc(player.x + player.width/2, player.y + player.height/2, 
+                       player.width + 10, 0, Math.PI * 2);
+                const gradient = ctx.createRadialGradient(
+                    player.x + player.width/2, player.y + player.height/2, 0,
+                    player.x + player.width/2, player.y + player.height/2, player.width + 10
+                );
+                gradient.addColorStop(0, 'rgba(255, 0, 0, 0.5)');
+                gradient.addColorStop(1, 'rgba(255, 0, 0, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            }
+            
+            // Тело игрока
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Новогодняя шапка
+            ctx.fillStyle = player.hatColor;
+            ctx.fillRect(player.x - 5, player.y, player.width + 10, 10);
+            ctx.fillRect(player.x + 5, player.y - 15, player.width - 10, 15);
+            
+            // Помпон на шапке
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y - 10, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            
+            // Лицо
+            ctx.fillStyle = '#ffcc99';
+            ctx.fillRect(player.x + 5, player.y + 10, player.width - 10, 15);
+            
+            // Глаза
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(player.x + 10, player.y + 15, 3, 3);
+            ctx.fillRect(player.x + player.width - 13, player.y + 15, 3, 3);
+            
+            // Рот (улыбка)
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y + 25, 5, 0, Math.PI, false);
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        function drawTrees() {
+            trees.forEach(tree => {
+                // Ствол
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(tree.x + 15, tree.y - 40, 10, 40);
+                
+                // Крона (ёлка)
+                ctx.fillStyle = tree.color;
+                ctx.beginPath();
+                ctx.moveTo(tree.x, tree.y - 40);
+                ctx.lineTo(tree.x + 40, tree.y - 40);
+                ctx.lineTo(tree.x + 20, tree.y - 100);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Украшения на ёлке - минимум два разных цвета
+                const colors = ['#ff0000', '#ffff00', '#00ff00', '#ff00ff', '#00ffff', '#ff9900'];
+                // Выбираем два разных случайных цвета
+                const color1 = colors[Math.floor(Math.random() * colors.length)];
+                let color2 = colors[Math.floor(Math.random() * colors.length)];
+                while (color2 === color1) {
+                    color2 = colors[Math.floor(Math.random() * colors.length)];
+                }
+                
+                const decorations = [color1, color2];
+                
+                for (let i = 0; i < 5; i++) {
+                    ctx.beginPath();
+                    ctx.arc(
+                        tree.x + 10 + Math.random() * 20, 
+                        tree.y - 60 - Math.random() * 30, 
+                        3, 0, Math.PI * 2
+                    );
+                    ctx.fillStyle = decorations[Math.floor(Math.random() * decorations.length)];
+                    ctx.fill();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
